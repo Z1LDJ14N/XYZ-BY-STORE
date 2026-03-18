@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XYZ STORE - LIVE</title>
+    <style>
+        /* TEMA HITAM PUTIH MINIMALIS */
+        body { margin: 0; font-family: 'Courier New', Courier, monospace; background: #fff; color: #000; }
+        button { cursor: pointer; border: 2px solid #000; background: #fff; padding: 10px; font-weight: bold; transition: 0.2s; }
+        button:hover { background: #000; color: #fff; }
+        
+        /* ANIMASI LOADING MOBIL */
+        #loader { position: fixed; inset: 0; background: #fff; display: flex; align-items: center; justify-content: center; z-index: 9999; flex-direction: column; }
+        .road { width: 100%; border-bottom: 3px dashed #000; position: absolute; top: 55%; }
+        .car { font-size: 4rem; position: absolute; top: 42%; left: -15%; animation: ngebut 1.5s infinite linear; filter: grayscale(100%); }
+        @keyframes ngebut { 0% { left: -15%; } 100% { left: 110%; } }
+
+        /* LAYOUT */
+        #main-app { display: none; padding: 20px; max-width: 900px; margin: 0 auto; }
+        header { border-bottom: 5px solid #000; margin-bottom: 20px; padding-bottom: 10px; text-align: center; }
+        .grid-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .cat-btn { padding: 30px 10px; font-size: 1rem; text-transform: uppercase; }
+
+        /* PRODUK STYLE */
+        #product-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; margin-top: 20px; }
+        .card { border: 3px solid #000; padding: 10px; position: relative; background: #fff; }
+        .card img { width: 100%; height: 160px; object-fit: cover; border-bottom: 2px solid #000; filter: grayscale(100%); margin-bottom: 10px; }
+        .sold-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-20deg); background: #000; color: #fff; padding: 10px; font-size: 1.5rem; font-weight: bold; z-index: 2; border: 2px solid #fff; }
+        .is-sold { opacity: 0.4; }
+
+        /* MODAL POSTING */
+        #modal { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.9); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-box { border: 5px solid #000; padding: 25px; background: #fff; width: 90%; max-width: 400px; }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #000; font-family: inherit; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <h2 style="letter-spacing: 10px;">XYZ LOADING</h2>
+        <div class="road"></div>
+        <div class="car">🏎️</div>
+    </div>
+
+    <div id="main-app">
+        <header>
+            <h1>XYZ STORE</h1>
+            <p>JUAL BELI AKUN GAME TERPERCAYA</p>
+        </header>
+
+        <div id="home-page">
+            <div class="grid-menu">
+                <button class="cat-btn" onclick="showCat('FREE FIRE')">FREE FIRE</button>
+                <button class="cat-btn" onclick="showCat('FC MOBILE')">FC MOBILE</button>
+                <button class="cat-btn" onclick="showCat('MOBILE LEGENDS')">MOBILE LEGENDS</button>
+                <button class="cat-btn" onclick="showCat('ARENA BREAKOUT')">ARENA BREAKOUT</button>
+            </div>
+        </div>
+
+        <div id="product-page" style="display:none;">
+            <div style="display:flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 10px;">
+                <button onclick="goBack()">◄ MENU</button>
+                <h2 id="current-cat-title">GAME</h2>
+                <button onclick="openModal()" style="font-size: 1.5rem; background: #000; color: #fff;">+</button>
+            </div>
+            <div id="product-list">
+                </div>
+        </div>
+    </div>
+
+    <div id="modal">
+        <div class="modal-box">
+            <h3>POSTING PRODUK BARU</h3>
+            <input type="text" id="p-name" placeholder="Nama Akun (Spek Singkat)">
+            <input type="text" id="p-img" placeholder="Link Foto (dari Postimages/Imgur)">
+            <p style="font-size: 0.6rem; color: #666;">*Pastikan link berakhiran .jpg atau .png</p>
+            <button onclick="uploadProduk()" style="width: 100%; background: #000; color: #fff; margin-bottom: 10px;">PUBLIKASIKAN SEKARANG</button>
+            <button onclick="closeModal()" style="width: 100%;">BATAL</button>
+        </div>
+    </div>
+
+    <script>
+        // DATABASE PUBLIC URL (Pake MockAPI buat belajar, data kesimpan publik)
+        const API_URL = "https://65f00e99ead08dd78821966a.mockapi.io/api/v1/products"; 
+
+        let selectedCategory = "";
+
+        // Hilangkan Loading
+        setTimeout(() => {
+            document.getElementById('loader').style.display = 'none';
+            document.getElementById('main-app').style.display = 'block';
+        }, 2500);
+
+        // Navigasi
+        function showCat(cat) {
+            selectedCategory = cat;
+            document.getElementById('home-page').style.display = 'none';
+            document.getElementById('product-page').style.display = 'block';
+            document.getElementById('current-cat-title').innerText = cat;
+            renderData();
+        }
+
+        function goBack() {
+            document.getElementById('product-page').style.display = 'none';
+            document.getElementById('home-page').style.display = 'block';
+        }
+
+        function openModal() { document.getElementById('modal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+        // FUNGSI UTAMA: AMBIL DATA PUBLIK
+        async function renderData() {
+            const list = document.getElementById('product-list');
+            list.innerHTML = "<p>Menarik data dari server...</p>";
+            
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+                list.innerHTML = "";
+
+                // Filter berdasarkan kategori yang dipilih
+                const filtered = data.filter(p => p.category === selectedCategory);
+
+                if(filtered.length === 0) {
+                    list.innerHTML = "<p>Stok kosong. Klik + untuk tambah.</p>";
+                }
+
+                filtered.forEach(p => {
+                    const card = document.createElement('div');
+                    card.className = `card ${p.status === 'sold' ? 'is-sold' : ''}`;
+                    card.innerHTML = `
+                        ${p.status === 'sold' ? '<div class="sold-overlay">SOLD OUT</div>' : ''}
+                        <img src="${p.image || 'https://via.placeholder.com/200x150?text=No+Image'}">
+                        <strong>${p.name}</strong>
+                        <button onclick="beli('${p.name}')" style="width: 100%; margin-top: 10px;" ${p.status === 'sold' ? 'disabled' : ''}>BELI VIA WA</button>
+                        <div style="display:flex; gap:5px; margin-top:5px;">
+                            <button onclick="setSold('${p.id}')" style="flex:1; font-size: 10px;">MARK SOLD</button>
+                            <button onclick="hapus('${p.id}')" style="flex:1; font-size: 10px; color: red;">HAPUS</button>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                });
+            } catch (err) {
+                list.innerHTML = "<p>Gagal ambil data. Coba lagi nanti.</p>";
+            }
+        }
+
+        // FUNGSI UTAMA: POSTING PUBLIK
+        async function uploadProduk() {
+            const name = document.getElementById('p-name').value;
+            const img = document.getElementById('p-img').value;
+
+            if(!name) return alert("Nama wajib diisi!");
+
+            const payload = {
+                name: name,
+                image: img,
+                category: selectedCategory,
+                status: 'available'
+            };
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: {'content-type':'application/json'},
+                body: JSON.stringify(payload)
+            });
+
+            document.getElementById('p-name').value = "";
+            document.getElementById('p-img').value = "";
+            closeModal();
+            renderData();
+        }
+
+        // FUNGSI UPDATE STATUS SOLD
+        async function setSold(id) {
+            await fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: {'content-type':'application/json'},
+                body: JSON.stringify({status: 'sold'})
+            });
+            renderData();
+        }
+
+        // FUNGSI HAPUS DATA
+        async function hapus(id) {
+            if(confirm("Yakin mau hapus produk ini dari publik?")) {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                renderData();
+            }
+        }
+
+        // WHATSAPP
+        function beli(namaAkun) {
+            const phone = "6285183122570";
+            const teks = encodeURIComponent(`Halo XYZ, min stock akun "${namaAkun}" ini masih tersedia?`);
+            window.open(`https://wa.me/${phone}?text=${teks}`, '_blank');
+        }
+    </script>
+</body>
+</html>
